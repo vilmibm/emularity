@@ -1777,6 +1777,20 @@ var Module = null;
        }
        return this;
      };
+     this.screenshot = function() {
+       // TODO this will *not* work for all emulators; some of them don't use a
+       // canvas at all; others make their own canvas element.
+       requestAnimationFrame(() => {
+         canvas.toBlob((blob) => {
+           const a = document.createElement('a');
+           a.href = URL.createObjectURL(blob);
+           a.download = 'emulator-screenshot-'
+             + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 23) + '.png';
+           a.click();
+           URL.revokeObjectURL(a.href);
+         })
+       })
+     };
 
      // This is the bare minimum that will allow gamepads to work. If
      // we don't listen for them then the browser won't tell us about
@@ -1794,6 +1808,12 @@ var Module = null;
                                console.log("Gamepad disconnected from index %d: %s",
                                            e.gamepad.index, e.gamepad.id);
                              });
+     // screenshot hotkey
+     window.addEventListener('keydown', (e) => {
+       if (e.key == 'F12' && e.shiftKey) {
+         this.screenshot();
+       }
+     });
 
      var css_resolution, aspectRatio;
      // right off the bat we set the canvas's inner dimensions to
