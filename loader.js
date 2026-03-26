@@ -19,7 +19,132 @@
 
 var Module = null;
 
-(function (Promise) {
+class EmulatorBar extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode: "open" });
+    this.shadowRoot.innerHTML = `
+    <link rel="stylesheet" href="98.css">
+    <style>
+      :host {
+        /* 98.css defines these on :root, which doesn't apply inside shadow DOM */
+        --text-color: #222222;
+        --surface: #c0c0c0;
+        --button-highlight: #ffffff;
+        --button-face: #dfdfdf;
+        --button-shadow: #808080;
+        --window-frame: #0a0a0a;
+        --dialog-blue: #000080;
+        --dialog-blue-light: #1084d0;
+        --dialog-gray: #808080;
+        --dialog-gray-light: #b5b5b5;
+        --link-blue: #0000ff;
+        --element-spacing: 8px;
+        --grouped-button-spacing: 4px;
+        --grouped-element-spacing: 6px;
+        --radio-width: 12px;
+        --checkbox-width: 13px;
+        --radio-label-spacing: 6px;
+        --range-track-height: 4px;
+        --range-spacing: 10px;
+        --border-width: 1px;
+        --border-raised-outer: inset -1px -1px var(--window-frame),
+          inset 1px 1px var(--button-highlight);
+        --border-raised-inner: inset -2px -2px var(--button-shadow),
+          inset 2px 2px var(--button-face);
+        --border-sunken-outer: inset -1px -1px var(--button-highlight),
+          inset 1px 1px var(--window-frame);
+        --border-sunken-inner: inset -2px -2px var(--button-face),
+          inset 2px 2px var(--button-shadow);
+        --border-window-outer: inset -1px -1px var(--window-frame),
+          inset 1px 1px var(--button-face);
+        --border-window-inner: inset -2px -2px var(--button-shadow),
+          inset 2px 2px var(--button-highlight);
+        --border-field: inset -1px -1px var(--button-highlight),
+          inset 1px 1px var(--button-shadow), inset -2px -2px var(--button-face),
+          inset 2px 2px var(--window-frame);
+
+        display: block;
+        background: var(--surface);
+        color: var(--text-color);
+        font-family: "Pixelated MS Sans Serif", Arial;
+        font-size: 11px;
+      }
+    </style>
+    <div class="menu-bar">
+      <div class="menu-bar-item">
+        <button aria-label="File"><u>F</u>ile</button>
+        <ul class="menu">
+          <li><u>O</u>pen file...</li>
+          <li><u>S</u>wap disc...</li>
+          <li class="divider"></li>
+          <li><u>R</u>eset</li>
+          <li><u>P</u>ause</li>
+          <li>S<u>t</u>op emulator</li>
+        </ul>
+      </div>
+      <div class="menu-bar-item">
+        <button aria-label="Edit"><u>E</u>dit</button>
+        <ul class="menu">
+          <li>Pr<u>e</u>ferences</li>
+        </ul>
+      </div>
+      <div class="menu-bar-item">
+        <button aria-label="Audio"><u>A</u>udio</button>
+        <ul class="menu">
+          <li><u>M</u>ute</li>
+          <li><u>U</u>nmute</li>
+        </ul>
+      </div>
+      <div class="menu-bar-item">
+        <button aria-label="Video"><u>V</u>ideo</button>
+        <ul class="menu">
+          <li id="screenshot"><u>S</u>creenshot</li>
+        </ul>
+      </div>
+      <div class="menu-bar-item">
+        <button aria-label="Help"><u>H</u>elp</button>
+        <ul class="menu">
+          <li><u>V</u>iew help</li>
+          <li><u>A</u>bout</li>
+          <li><u>S</u>ource code</li>
+        </ul>
+      </div>
+    </div>
+    `
+  }
+
+  setEmulator(emulator) {
+    this.emulator = emulator;
+    this.shadowRoot.querySelector("#screenshot").addEventListener("mousedown", () => {
+      this.emulator.screenshot();
+    });
+  }
+
+  // setCanvas tells the bar what canvas it should be attached to, wrapping it
+  // in a container div and inserting itself above it.
+  setCanvas(canvas) {
+    this.canvas = canvas;
+
+    let container = canvas.parentElement;
+    if (!container.classList.contains("emularity-container")) {
+      container = document.createElement("div");
+      container.classList.add("emularity-container");
+      container.style.width = "fit-content";
+      container.style.margin = getComputedStyle(canvas).margin;
+      canvas.parentNode.insertBefore(container, canvas);
+      container.appendChild(canvas);
+      canvas.style.margin = "0";
+    }
+
+    container.insertBefore(this, canvas);
+  }
+}
+
+customElements.define("emulator-bar", EmulatorBar);
+
+
+(function () {
    /**
     * IALoader
     */
@@ -1729,6 +1854,7 @@ var Module = null;
     * Emulator
     */
    function Emulator(canvas, callbacks, loadFiles) {
+     var emulator = this;
      if (typeof callbacks !== 'object') {
        callbacks = { before_emulator: null,
                      before_run: callbacks };
@@ -2107,6 +2233,10 @@ var Module = null;
                     });
 
        function setup_runner() {
+         var menubar = document.createElement("emulator-bar");
+         menubar.setCanvas(canvas);
+         menubar.setEmulator(emulator);
+
          var runner = new game_data.runner(canvas, game_data);
          resizeCanvas(canvas, game_data.scale, game_data.nativeResolution, game_data.aspectRatio);
          runner.onStarted(function () {
