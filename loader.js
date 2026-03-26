@@ -2642,7 +2642,7 @@ var Module = null;
    window.CloudpilotLoader = CloudpilotLoader;
    window.Emulator = Emulator;
    window._SDL_CreateRGBSurfaceFrom = _SDL_CreateRGBSurfaceFrom;
- })(typeof Promise === 'undefined' ? ES6Promise.Promise : Promise);
+ })();
 
 // legacy
 var JSMESS = JSMESS || {};
